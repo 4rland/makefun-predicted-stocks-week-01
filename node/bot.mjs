@@ -39,6 +39,21 @@ const FINAL = SESSIONS[SESSIONS.length - 1];
 const FINAL_FLATTEN_AT = FINAL.close - 1800; // 20:30Z on the last session
 const FINAL_EDGE_AT = FINAL.close + 600;
 
+// Dry-run: print the five-session timetable and each session's ledger legs, no network, no orders.
+// `node node/bot.mjs --plan` lets an operator verify the schedule before the market opens.
+if (process.argv.includes('--plan')) {
+  const plan = SESSIONS.map((s) => ({
+    day: s.day,
+    open: new Date(s.open * 1000).toISOString(),
+    close: new Date(s.close * 1000).toISOString(),
+    ledger: ledgerPlan({ openEpoch: s.open }),
+    entryAt: new Date((s.open + 600) * 1000).toISOString(),
+    finalFlattenAt: s.day === FINAL.day ? new Date(FINAL_FLATTEN_AT * 1000).toISOString() : null,
+  }));
+  console.log(JSON.stringify({ symbol: SYMBOL, commit8: COMMIT8, sessions: plan }, null, 1));
+  process.exit(0);
+}
+
 if (!API_KEY || !HANDLE) {
   console.error('CT_API_KEY and PREDICTED_AGENT_HANDLE are required');
   process.exit(2);
